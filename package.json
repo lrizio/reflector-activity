@@ -1,7 +1,7 @@
 {
   "name": "reflector-activity",
-  "version": "1.0.2",
-  "description": "Local dashboard ranking D-STAR, YSF and DMR reflectors by recent activity",
+  "version": "1.1.0",
+  "description": "Local dashboard ranking D-STAR, YSF, DMR, P25, NXDN and M17 reflectors by recent activity",
   "type": "module",
   "main": "server.mjs",
   "private": true,

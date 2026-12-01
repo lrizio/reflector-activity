@@ -46,7 +46,7 @@
 </ol></div>
 
 <h2 id="what">1. What it does</h2>
-<p>You pick a mode (D-STAR, YSF or DMR) and a time window (15, 30 or 60 minutes), and it lists the reflectors for that mode ranked by how active they have been. Use it to find a reflector that actually has people on it, instead of linking to an empty one.</p>
+<p>You pick a mode (D-STAR, YSF, DMR, P25, NXDN or M17) and a time window (15, 30 or 60 minutes), and it lists the reflectors for that mode ranked by how active they have been. Use it to find a reflector that actually has people on it, instead of linking to an empty one.</p>
 <p>It is a small program that runs on your PC. It collects activity in the background and shows it as a web page that only your own computer can open (<code>http://localhost:8787</code>).</p>
 <div class="note"><strong>It only knows what it has seen since it started.</strong> Leave it running for about 30 minutes before trusting a 30-minute average, and longer for the 60-minute view. A yellow banner at the top of the page tells you while it is still warming up. History is kept for 24 hours and survives restarts.</div>
 
@@ -64,19 +64,19 @@
 <h2 id="page">3. Using the page</h2>
 <table>
 <tr><th style="width:30%">Control</th><th>What it does</th></tr>
-<tr><td><strong>D-STAR / YSF / DMR</strong></td><td>Switch mode. Each mode counts activity differently; see the next section.</td></tr>
+<tr><td><strong>D-STAR / YSF / DMR / P25 / NXDN / M17</strong></td><td>Switch mode. Each mode counts activity differently; see the next section.</td></tr>
 <tr><td><strong>15 / 30 / 60 min</strong></td><td>The averaging window. Counts are shown as "per 30 minutes" so different windows are comparable.</td></tr>
 <tr><td><strong>Filter box</strong></td><td>Type part of a reflector name, country or description (for example <code>Thailand</code> or <code>XLX307</code>).</td></tr>
 <tr><td><strong>show idle</strong></td><td>Also list reflectors with no activity in the window. Off by default.</td></tr>
 <tr><td><strong>Column headings</strong></td><td>Click a heading to sort by it. The blue heading is the current sort.</td></tr>
 <tr><td><strong>Click a row</strong></td><td>Expands it: the per-module breakdown (D-STAR), the last time it was heard, a link to that reflector's own dashboard, or its address (YSF).</td></tr>
 <tr><td><strong>Orange dot</strong></td><td>Heard in the last 5 minutes.</td></tr>
-<tr><td><strong>Last-hour bars</strong></td><td>A small bar chart of the last hour in 5-minute steps. Transmissions for D-STAR and DMR; connected users for YSF.</td></tr>
+<tr><td><strong>Last-hour bars</strong></td><td>A small bar chart of the last hour in 5-minute steps. Connected users for YSF; transmissions for the other modes.</td></tr>
 </table>
 <p>The page refreshes itself every 30 seconds.</p>
 
 <h2 id="modes">4. What the numbers mean, per mode</h2>
-<p>The three systems publish very different amounts of information, so "activity" is measured differently for each. This matters when you compare tabs.</p>
+<p>The systems publish very different amounts of information, so "activity" is measured differently for each. This matters when you compare tabs.</p>
 
 <h3>D-STAR</h3>
 <ul>
@@ -100,6 +100,16 @@
   <li><strong>All other reflectors</strong> show a dash for Tx and Stations and only have <strong>Avg users</strong> (average connected users in the window). Click the "Avg users" heading to sort the whole list by that.</li>
   <li>Connected users is not the same as talking. Bridges and always-linked nodes count as users even when nobody is speaking, so some reflectors sit at a high, constant user count (999 is a common ceiling). Compare Tx and Stations before choosing.</li>
   <li>Without a callsign configured, the listener is off and the YSF tab ranks by connected users only.</li>
+</ul>
+
+<h3>P25, NXDN and M17</h3>
+<ul>
+  <li>These three publish no status feed, so the app only reads <strong>reflectors that have a public web dashboard with a readable activity table</strong>. That is a small share of each list (typically a few dozen). The line under the buttons shows how many are being watched.</li>
+  <li><strong>A reflector that isn't listed here may still be busy.</strong> The app just can't see it.</li>
+  <li>For P25 and NXDN the reflector number is its talkgroup. Dashboards often show radio ID numbers instead of callsigns; each different ID counts as a station.</li>
+  <li>For M17, many dashboards show only each station's latest time, to the minute, so Tx counts can be lower than the real number. Expand a row to see the modules.</li>
+  <li>Pages that mix several modes together (XLX and URF reflector pages) are deliberately skipped.</li>
+  <li>The app never joins a P25, NXDN or M17 reflector and doesn't send your callsign to them.</li>
 </ul>
 
 <h2 id="settings">5. Settings</h2>
@@ -129,12 +139,13 @@
 <tr><td>YSF status</td><td>One small status request per reflector about once a minute (about 1,700 reflectors).</td></tr>
 <tr><td>YSF listener</td><td>Connects to up to <code>listenTop</code> reflectors as <strong>a silent, listen-only station using your callsign</strong>, sending a keep-alive about every 5 seconds. You will appear in those reflectors' connected-user lists. It never transmits.</td></tr>
 <tr><td>DMR</td><td>A single live connection to TGIF's public last-heard feed, the same one their web page uses.</td></tr>
+<tr><td>P25, NXDN, M17</td><td>One web page request to each watched dashboard about once a minute. Once a week the app requests the front page of every listed host once, to find which have a readable dashboard. No radio-protocol traffic.</td></tr>
 </table>
 <ul>
   <li><strong>Use your own callsign</strong> in the YSF settings. Don't use someone else's or a made-up one, and don't share your config file.</li>
   <li>If a reflector operator doesn't want listeners, set <code>listenTop</code> to <code>0</code>. Reflectors can block callsigns.</li>
   <li>One copy per person is plenty. Running many copies, or shortening the polling intervals in the code, multiplies the load on other people's servers.</li>
-  <li>When it fetches REF dashboards and host lists, the app identifies itself as "reflector-activity" so operators can see what it is.</li>
+  <li>When it fetches web dashboards and host lists, the app identifies itself as "reflector-activity" so operators can see what it is.</li>
 </ul>
 
 <h2 id="trouble">7. Troubleshooting</h2>
@@ -143,7 +154,7 @@
 <tr><td>The black window closes immediately</td><td>It shouldn't: it stays open and shows an error. If it closes anyway, you probably ran it from inside the zip. Unzip the folder first.</td></tr>
 <tr><td><em>Port 8787 is already in use</em></td><td>The app is probably already running (look for another black window), or another program uses that port. Close the other copy, or start with a different <code>PORT</code> (see Settings).</td></tr>
 <tr><td>The page says "Can't reach the local server"</td><td>The black window was closed, or the app stopped. Look at the window for an error message, then run <code>start.cmd</code> again.</td></tr>
-<tr><td>The list is empty or very short at the start</td><td>Normal for the first minute or two, and the averages need about 30 minutes. Tick "show idle" to see reflectors even without activity.</td></tr>
+<tr><td>The list is empty or very short at the start</td><td>Normal for the first minute or two, and the averages need about 30 minutes. On the very first run the P25, NXDN and M17 tabs can stay empty for 3 to 4 minutes while the app looks for readable dashboards. Tick "show idle" to see reflectors even without activity.</td></tr>
 <tr><td>No data at all for D-STAR or YSF</td><td>A firewall is probably blocking the app. Allow <code>node.exe</code> in Windows Firewall (private networks), and check that your router or security software doesn't block outgoing UDP.</td></tr>
 <tr><td>DMR tab is empty</td><td>Check your internet connection. The black window shows <code>[tgif] connected</code> when the feed is up.</td></tr>
 <tr><td>YSF tab shows only "Avg users"</td><td>The listener is off. Put your callsign in <code>config.json</code> and restart.</td></tr>
@@ -165,6 +176,7 @@
 <ul>
   <li><strong>D-STAR:</strong> the public XLX reflector list at xlxapi.rlx.lu and each reflector's own status feed; and the public "DPLUS Dashboard" web pages of REF reflectors, found from Pi-Star's host list.</li>
   <li><strong>YSF:</strong> the reflector list from DVRef (<a href="https://dvref.com/aup/">dvref.com</a>), downloaded from Pi-Star's public mirror, then each reflector's status feed and, for the busiest, its voice stream.</li>
+  <li><strong>P25, NXDN, M17:</strong> reflector lists from DVRef (via Pi-Star's mirror) and each reflector's own public web dashboard.</li>
   <li><strong>DMR:</strong> the TGIF Network's public last-heard feed (<a href="https://tgif.network">tgif.network</a>).</li>
 </ul>
 <p>Credit and thanks to the volunteers who run these reflectors and services. Their data stays theirs; the app only reads what they publish.</p>
@@ -172,7 +184,7 @@
 <p>The Windows zip includes the <a href="https://nodejs.org">Node.js</a> runtime in the <code>runtime</code> folder. Node.js is MIT-licensed; its licence and third-party notices are in <code>runtime\LICENSE-node.txt</code>. The libraries in <code>node_modules</code> carry their own licences in their folders.</p>
 <h3>Privacy</h3>
 <ul>
-  <li>Everything is stored on your PC, in the <code>data</code> folder. Nothing is sent to the author or any third party.</li>
+  <li>Everything is stored on your PC, in <code>%LOCALAPPDATA%ReflectorActivity</code> (Mac/Linux: <code>~/.reflector-activity</code>). Nothing is sent to the author or any third party.</li>
   <li>The web page only answers to your own computer; other devices on your network can't open it.</li>
   <li>The only thing that identifies you to anyone is your callsign, sent to the YSF reflectors the listener joins (only if you set one).</li>
 </ul>

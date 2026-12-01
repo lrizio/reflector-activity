@@ -12,7 +12,7 @@
   .wrap { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
   h1 { font-size: 20px; margin: 0 0 14px; }
   .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
-  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--card); }
+  .seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--card); }
   .seg button { border:0; background:none; color:var(--ink); padding:7px 14px; font:inherit; cursor:pointer; }
   .seg button + button { border-left:1px solid var(--line); }
   .seg button.on { background:var(--accent); color:#fff; }
@@ -97,10 +97,10 @@ function render() {
     const open = state.open.has(rid);
     html += `<div class="row" data-name="${esc(rid)}">
       <div class="rank">${i + 1}</div>
-      <div class="name"><b>${live ? '<span class="dot" title="heard in last 5 min"></span>' : ""}${r.name}</b>${r.topModule ? " · mod " + esc(r.topModule) : ""}<small>${esc(r.country)}${r.comment ? " — " + esc(r.comment) : ""}</small></div>
+      <div class="name"><b>${live ? '<span class="dot" title="heard in last 5 min"></span>' : ""}${r.name}</b>${r.topModule ? " · mod " + esc(r.topModule) : ""}<small>${[r.country, r.comment].filter(Boolean).map(esc).join(" — ")}</small></div>
       ${cols.map((c, ci) => `<div class="num ${ci === 0 ? "big" : ""} ${c.hide ? "hide-s" : ""}">${r[c.key] ?? "—"}</div>`).join("")}<div class="hide-s">${spark(r.spark)}</div>
       ${open ? `<div class="detail" onclick="event.stopPropagation()">${r.detail ? esc(r.detail) : `Last heard: ${ago(r.lastHeardMsAgo)} · ${r.tx} transmissions in ${d.windowMin} min
-        <div class="chips">${r.modules.length ? r.modules.map((m) => `<span class="chip">Module ${esc(m.module)}: ${m.tx} tx, ${m.stations} stn</span>`).join("") : "<span>No module activity</span>"}</div>`}
+        <div class="chips">${r.modules.map((m) => `<span class="chip">Module ${esc(m.module)}: ${m.tx} tx, ${m.stations} stn</span>`).join("")}</div>`}
         ${r.dashboard ? `<a href="${esc(r.dashboard)}" target="_blank" rel="noopener">Open dashboard ↗</a>` : ""}</div>` : ""}
     </div>`;
   });

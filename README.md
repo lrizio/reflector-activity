@@ -1,6 +1,6 @@
 # Reflector Activity
 
-Find the busiest **D-STAR, YSF and DMR** reflectors right now. Pick a mode and a time window (15, 30 or 60 minutes) and see the reflectors ranked by recent activity, so you can link to one that actually has people on it.
+Find the busiest **D-STAR, YSF, DMR, P25, NXDN and M17** reflectors right now. Pick a mode and a time window (15, 30 or 60 minutes) and see the reflectors ranked by recent activity, so you can link to one that actually has people on it.
 
 It runs on your own PC and shows a local web page (`http://localhost:8787`). Nothing is uploaded anywhere.
 
@@ -23,6 +23,7 @@ The full **[user guide](public/guide.html)** is also built into the app at `http
 |---|---|---|
 | D-STAR | ~560 XLX reflectors (UDP status feed) and ~45 DPlus (REF) reflectors that publish a web dashboard | Transmissions and unique stations per 30 min |
 | YSF | Reflector list from [DVRef](https://dvref.com/aup/) via Pi-Star's mirror; status queries; listen-only join of the busiest reflectors | Real transmissions for the busiest 50, connected users for the rest |
+| P25, NXDN, M17 | Reflectors that publish a readable public web dashboard (a few dozen per mode; the rest can't be seen). Web requests only, no joining | Transmissions and unique stations per 30 min |
 | DMR | [TGIF Network](https://tgif.network) public last-heard feed | Transmissions per talkgroup (TGIF only; BrandMeister is not included) |
 
 Counts are estimates from public, unofficial sources and only cover the time the app has been running (history is kept for 24 hours).

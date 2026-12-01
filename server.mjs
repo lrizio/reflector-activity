@@ -12,6 +12,7 @@ import dns from "node:dns/promises";
 import net from "node:net";
 import os from "node:os";
 import ioClient from "socket.io-client"; // v2 client: TGIF runs the old socket.io protocol
+import { startWebDashboards, WEB_MODES } from "./webdash.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -64,6 +65,7 @@ if (!getMeta("collecting_since")) setMeta("collecting_since", Date.now());
 // Declared up here (before the server starts answering) because requests can arrive while the
 // slow startup awaits below are still running; anything the API reads must already exist.
 const dplus = new Map(); // "REF023" -> { name, ip, version, seen:Set|null, nodes, lastOk }
+let web = null; // P25/NXDN/M17 dashboard state, set once startup reaches startWebDashboards
 const refs = new Map(); // name -> reflector state
 const byIp = new Map();
 
@@ -130,7 +132,11 @@ const MODES = {
   dstar: { label: "D-STAR", available: true, note: "XLX reflectors" },
   ysf: { label: "YSF", available: true, note: "Ranked by connected users (YSF reflectors don't publish talk activity)" },
   dmr: { label: "DMR", available: true, note: "TGIF network talkgroups only (BrandMeister is not reachable)" },
+  p25: { label: "P25", available: true, note: "Reflectors with a public web dashboard" },
+  nxdn: { label: "NXDN", available: true, note: "Reflectors with a public web dashboard" },
+  m17: { label: "M17", available: true, note: "Reflectors with a public web dashboard" },
 };
+const webName = (mode, id) => (mode === "m17" ? (id.startsWith("M17-") ? id : "M17-" + id) : `${mode.toUpperCase()} ${id}`);
 
 function dmrItems(acc, windowMin, now) {
   const names = new Map(db.prepare("SELECT tg, name FROM tg_names").all().map((r) => [r.tg, r.name]));
@@ -163,7 +169,9 @@ function ranking(mode, windowMin) {
   }
   if (mode === "dmr") return dmrItems(acc, windowMin, now);
   const items = [];
-  const sources = [
+  const sources = WEB_MODES.includes(mode) ? [...(web?.[mode].refs.values() ?? [])].filter((r) => r.lastOk).map((r) => ({
+    name: webName(mode, r.id), country: mode === "m17" ? "" : "TG " + r.id, dashboard: `http://${r.host}/`, comment: r.host, nodes: null,
+  })) : [
     ...[...refs.values()].filter((r) => r.lastReply), // XLX: only reflectors we can actually see
     ...[...dplus.values()].filter((d) => d.lastOk).map((d) => ({
       name: d.name, country: "DPlus", dashboard: `http://${d.ip}/`, comment: `DPlus reflector (DREFD ${d.version || "?"})`, nodes: d.nodes,
@@ -171,7 +179,7 @@ function ranking(mode, windowMin) {
   ];
   for (const r of sources) {
     const a = acc.get(r.name);
-    const mods = a ? [...a.mods].map(([m, v]) => ({ module: m, tx: v.tx, stations: v.calls.size })).sort((x, y) => y.tx - x.tx) : [];
+    const mods = a ? [...a.mods].filter(([m]) => m).map(([m, v]) => ({ module: m, tx: v.tx, stations: v.calls.size })).sort((x, y) => y.tx - x.tx) : [];
     items.push({
       name: r.name, country: r.country, dashboard: r.dashboard, comment: r.comment, nodes: r.nodes,
       tx: a?.tx ?? 0, stations: a?.calls.size ?? 0, perHalfHour: Math.round((((a?.tx ?? 0) * 30) / windowMin) * 10) / 10,
@@ -197,7 +205,9 @@ http.createServer((req, res) => {
     const base = { mode, windowMin, collectedMin: Math.floor((Date.now() - since) / 60_000), now: Date.now() };
     if (!MODES[mode]?.available) return send(res, 200, { ...base, available: false, note: MODES[mode]?.note ?? "Unknown mode", items: [] });
     const items = ranking(mode, windowMin);
-    const summary = mode === "dmr"
+    const summary = WEB_MODES.includes(mode)
+      ? `Watching ${items.length} of ${web?.[mode].listed || "…"} listed reflectors · only those with a readable public web dashboard`
+      : mode === "dmr"
       ? `${items.length} TGIF talkgroups heard in the last hour · TGIF only, not all of DMR`
       : mode === "ysf"
         ? `${items.length} of ${ysfRefs.size} YSF reflectors responding · ` + (listen.size
@@ -211,7 +221,8 @@ http.createServer((req, res) => {
       ? (listen.size
         ? [{ key: "perHalfHour", label: "Tx/30m" }, { key: "stations", label: "Stations" }, { key: "avg", label: "Avg users" }]
         : [{ key: "avg", label: "Avg users" }, { key: "peak", label: "Peak" }, { key: "now", label: "Now", hide: true }])
-      : [{ key: "perHalfHour", label: "Tx/30m" }, { key: "stations", label: "Stations" }, { key: "nodes", label: "Linked", hide: true }];
+      : [{ key: "perHalfHour", label: "Tx/30m" }, { key: "stations", label: "Stations" },
+        ...(WEB_MODES.includes(mode) ? [] : [{ key: "nodes", label: "Linked", hide: true }])];
     if (mode !== "ysf") for (const it of items) it.active = it.tx > 0;
     return send(res, 200, { ...base, available: true, summary, columns, items });
   }
@@ -266,7 +277,7 @@ const ysfByAddr = new Map(); // "ip:port" -> reflector
 const ysfBuf = [];
 db.exec("CREATE TABLE IF NOT EXISTS ysf_samples (ts INTEGER NOT NULL, ref TEXT NOT NULL, users INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS ysf_ts ON ysf_samples(ts);");
 const insYsf = db.prepare("INSERT INTO ysf_samples (ts, ref, users) VALUES (?,?,?)");
-for (const m of ["dmr", "ysf"]) if (!getMeta("collecting_since_" + m)) setMeta("collecting_since_" + m, Date.now());
+for (const m of ["dmr", "ysf", ...WEB_MODES]) if (!getMeta("collecting_since_" + m)) setMeta("collecting_since_" + m, Date.now());
 
 async function loadYsf() {
   let text;
@@ -540,6 +551,13 @@ function startDplus() {
 await loadList();
 startTgif();
 startDplus();
+web = startWebDashboards({
+  dataDir: DATA,
+  onTransmission: (ref, row) => {
+    try { insEvent.run(Date.now(), webName(ref.mode, ref.id), row.module, row.call, ref.mode, 0); }
+    catch (e) { console.warn("[db] web insert failed:", e.message); }
+  },
+});
 setInterval(loadList, 6 * 3600_000);
 setInterval(pollAll, POLL_MS);
 setInterval(prune, 3600_000);

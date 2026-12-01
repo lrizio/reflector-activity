@@ -1,7 +1,7 @@
 REFLECTOR ACTIVITY
 ==================
-Shows which D-STAR, YSF and DMR reflectors are busiest right now, ranked by
-recent activity. Runs on your own PC and shows a web page that only your own
+Shows which D-STAR, YSF, DMR, P25, NXDN and M17 reflectors are busiest right
+now, ranked by recent activity. Runs on your own PC and shows a web page that only your own
 computer can open.
 
 QUICK START (Windows)
