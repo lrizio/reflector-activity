@@ -16,7 +16,9 @@ import { startWebDashboards, WEB_MODES } from "./webdash.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
-const POLL_MS = 30_000;
+const POLL_MS = 30_000; // how often we look for XLX reflectors that are due; most are polled far less often (see pollAll)
+const POLL_ACTIVE_MS = 60_000; // a reflector with a transmission in the last 15 minutes
+const POLL_IDLE_MS = 300_000; // everything else: an idle reflector doesn't need asking every 30 seconds
 const LIST_URL = "http://xlxapi.rlx.lu/api.php?do=GetReflectorList";
 const KEEP_MS = 24 * 3600_000;
 
@@ -27,6 +29,11 @@ const DATA = process.env.DATA_DIR || (process.platform === "win32"
   : path.join(os.homedir(), ".reflector-activity"));
 fs.mkdirSync(DATA, { recursive: true });
 const DB_FILE = path.join(DATA, "activity.db");
+// Reflectors that must never be contacted (no status polls, no web page requests). XLX020's operator
+// asked not to be polled. Users can add more in config.json: "skipReflectors": ["XLX123", "REF045"]
+const OPT_OUT = new Set(["XLX020", "REF020", "XRF020", "DCS020"]);
+try { for (const x of JSON.parse(fs.readFileSync(path.join(DIR, "config.json"), "utf8")).skipReflectors ?? []) OPT_OUT.add(String(x).toUpperCase().trim()); } catch { /* no config yet */ }
+const optOutIps = new Set(); // addresses of opted-out XLX hosts, so a REF dashboard on the same machine isn't polled either
 function openDb() {
   const d = new DatabaseSync(DB_FILE);
   try {
@@ -79,6 +86,7 @@ async function loadList() {
     for (const block of xml.split("<reflector>").slice(1)) {
       const name = tag(block, "name"), ip = tag(block, "lastip");
       if (!/^XLX\d+$/.test(name) || !ip) continue;
+      if (OPT_OUT.has(name) || OPT_OUT.has("XRF" + name.slice(3)) || OPT_OUT.has("DCS" + name.slice(3)) || OPT_OUT.has("REF" + name.slice(3))) { optOutIps.add(ip); continue; }
       const r = refs.get(name) ?? { name, lastReply: 0, sent: 0, seen: null, nodes: 0, modules: [] };
       Object.assign(r, { ip, country: unesc(tag(block, "country")), dashboard: tag(block, "dashboardurl"), comment: unesc(tag(block, "comment")) });
       refs.set(name, r); byIp.set(ip, r); n++;
@@ -110,6 +118,7 @@ function handleStations(r, stations) {
     if (r.seen && !r.seen.has(key)) fresh.push(s);
   }
   r.seen = cur; // first snapshot is only a baseline
+  if (fresh.length) r.lastTx = now;
   try {
     for (const s of fresh) insEvent.run(now, r.name, String(s.module || "?"), String(s.callsign || "?").trim(), "dstar", 0);
   } catch (e) { console.warn("[db] insert failed:", e.message); }
@@ -118,9 +127,16 @@ function handleStations(r, stations) {
 let cycle = 0;
 async function pollAll() {
   cycle++;
-  const list = [...refs.values()].filter((r) => r.lastReply > 0 || r.sent < 5 || cycle % 20 === 0); // retry silent ones rarely
+  const now = Date.now();
+  // Each reflector is asked only when due: every minute while it has traffic, every 5 minutes when idle.
+  // The status reply lists the last stations heard, so a slower poll doesn't lose transmissions.
+  const list = [...refs.values()].filter((r) => (r.lastReply > 0 || r.sent < 5 || cycle % 20 === 0) && now >= (r.nextPoll ?? 0)); // retry silent ones rarely
   for (let i = 0; i < list.length; i += 50) {
-    for (const r of list.slice(i, i + 50)) { r.sent++; sock.send("hello", 10001, r.ip); }
+    for (const r of list.slice(i, i + 50)) {
+      r.sent++; sock.send("hello", 10001, r.ip);
+      // the small random spread keeps the polls from lining up with each other
+      r.nextPoll = now + (now - (r.lastTx ?? 0) < 15 * 60_000 ? POLL_ACTIVE_MS : POLL_IDLE_MS) - 5_000 + Math.random() * 3_000;
+    }
     await new Promise((res) => setTimeout(res, 150));
   }
 }
@@ -473,14 +489,14 @@ function parseDplus(html) {
 }
 
 function applyDplus(found) {
-  for (const f of found) dplus.set(f.name, Object.assign(dplus.get(f.name) ?? { seen: null, nodes: null, lastOk: 0 }, f));
+  for (const f of found) if (!OPT_OUT.has(f.name) && !optOutIps.has(f.ip)) dplus.set(f.name, Object.assign(dplus.get(f.name) ?? { seen: null, nodes: null, lastOk: 0 }, f));
   console.log(`[dplus] ${dplus.size} dashboards`);
 }
 
 async function discoverDplus() {
   try {
     const text = await (await fetch(DPLUS_LIST_URL, { signal: AbortSignal.timeout(30_000), headers: DASH_HEADERS })).text();
-    const xlxIps = new Set(byIp.keys()); // XLX hosts already covered
+    const xlxIps = new Set([...byIp.keys(), ...optOutIps]); // XLX hosts already covered, plus hosts that opted out
     const cands = [];
     for (const line of text.split(/\r?\n/)) {
       const [name, ip] = line.trim().split(/\s+/);

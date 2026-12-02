@@ -116,12 +116,14 @@
 <p>Settings live in <code>config.json</code> in the app folder. Edit it with Notepad and restart the app. Delete the file to be asked again at the next start.</p>
 <pre>{
   "callsign": "N0CALL",
-  "listenTop": 50
+  "listenTop": 50,
+  "skipReflectors": []
 }</pre>
 <table>
 <tr><th style="width:25%">Setting</th><th>Meaning</th></tr>
 <tr><td><code>callsign</code></td><td><strong>Use your own callsign.</strong> It is only used to identify the YSF listener to reflectors (see below). Leave it empty (<code>""</code>) to turn the YSF listener off completely.</td></tr>
 <tr><td><code>listenTop</code></td><td>How many of the busiest YSF reflectors to listen to. Default 50, maximum 200. Set <code>0</code> to turn the listener off. Lower is gentler on the network.</td></tr>
+<tr><td><code>skipReflectors</code></td><td>Reflectors to never contact, for example <code>["XLX123", "REF045"]</code>. Use it if an operator asks not to be polled. Names of the same number (XRF, DCS, REF) are skipped together with the XLX one. XLX020 is always skipped because its operator asked.</td></tr>
 </table>
 <h3>Other options (environment variables)</h3>
 <table>
@@ -134,7 +136,7 @@
 <p>The app talks to public reflectors and websites that volunteers run. It is designed to be light, but you should know what it does, and please don't make it heavier.</p>
 <table>
 <tr><th style="width:22%">Mode</th><th>Traffic</th></tr>
-<tr><td>D-STAR (XLX)</td><td>One small status request to each XLX reflector about every 30 seconds.</td></tr>
+<tr><td>D-STAR (XLX)</td><td>One small status request (a UDP packet) to each XLX reflector: about once a minute while it has had traffic in the last 15 minutes, and once every 5 minutes otherwise. Most reflectors are idle most of the time, so they get about 12 requests an hour.</td></tr>
 <tr><td>D-STAR (REF)</td><td>One web page request to each of about 45 reflector dashboards about once a minute. A list is refreshed weekly.</td></tr>
 <tr><td>YSF status</td><td>One small status request per reflector about once a minute (about 1,700 reflectors).</td></tr>
 <tr><td>YSF listener</td><td>Connects to up to <code>listenTop</code> reflectors as <strong>a silent, listen-only station using your callsign</strong>, sending a keep-alive about every 5 seconds. You will appear in those reflectors' connected-user lists. It never transmits.</td></tr>
@@ -144,6 +146,7 @@
 <ul>
   <li><strong>Use your own callsign</strong> in the YSF settings. Don't use someone else's or a made-up one, and don't share your config file.</li>
   <li>If a reflector operator doesn't want listeners, set <code>listenTop</code> to <code>0</code>. Reflectors can block callsigns.</li>
+  <li>If an operator asks not to be polled, add the reflector to <code>skipReflectors</code> (see Settings) and restart. Please also tell the author so it can be skipped for everyone.</li>
   <li>One copy per person is plenty. Running many copies, or shortening the polling intervals in the code, multiplies the load on other people's servers.</li>
   <li>When it fetches web dashboards and host lists, the app identifies itself as "reflector-activity" so operators can see what it is.</li>
 </ul>
