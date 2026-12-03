@@ -49,6 +49,7 @@
     <div class="seg" id="windows"></div>
     <input type="search" id="q" placeholder="Filter by name, country or description">
     <label class="chk"><input type="checkbox" id="idle"> show idle</label>
+    <button id="settings" hidden style="border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:7px 12px;font:inherit" onclick="Android.openSettings()">Settings</button>
   </div>
   <div class="status" id="status">Loading…</div>
   <div id="warn"></div>
@@ -87,7 +88,7 @@ function render() {
     return;
   }
   const warm = d.collectedMin < d.windowMin;
-  $("warn").innerHTML = warm ? `<div class="warn">Collecting data: only ${d.collectedMin} min gathered so far, so the ${d.windowMin}-minute averages are still filling in. Leave it running.</div>` : "";  $("status").textContent = `${d.summary} · ${items.length} shown · refreshes every 30 s`;
+  $("warn").innerHTML = warm ? `<div class="warn">Collecting data: only ${d.collectedMin} min gathered so far, so the ${d.windowMin}-minute averages are still filling in. ${window.Android ? "Keep the app open; it collects only while it is on screen." : "Leave it running."}</div>` : "";  $("status").textContent = `${d.summary} · ${items.length} shown · refreshes every 30 s`;
   const th = (c) => `<div class="num s ${key === c.key ? "on" : ""} ${c.hide ? "hide-s" : ""}" data-sort="${c.key}">${esc(c.label)}</div>`;
   let html = `<div class="row head"><div>#</div><div>Reflector</div>${cols.map(th).join("")}<div class="hide-s">Last hour</div></div>`;
   if (!items.length) html += `<div class="empty">No activity in the last ${d.windowMin} minutes${q ? " matching that filter" : ""}.</div>`;
@@ -126,6 +127,7 @@ document.addEventListener("click", (e) => {
   else if (t.dataset.name) { state.open.has(t.dataset.name) ? state.open.delete(t.dataset.name) : state.open.add(t.dataset.name); render(); }
 });
 $("q").addEventListener("input", render); $("idle").addEventListener("change", render);
+if (window.Android) $("settings").hidden = false; // running inside the Android app
 (async () => { state.modes = await (await fetch("/api/modes")).json(); buildControls(); load(); setInterval(load, 30000); })();
 </script>
 </body>

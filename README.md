@@ -45,3 +45,16 @@ Produces `dist/ReflectorActivity-<version>-windows.zip` (with Node bundled) and 
 Released under the [MIT licence](LICENSE). The Windows package also bundles Node.js, which has its own MIT licence (included as `runtime/LICENSE-node.txt`).
 
 Provided as is, without warranty. You are responsible for how you use it, including your callsign and the load you put on other people's servers. Counts come from public, unofficial sources and may change or disappear without notice.
+
+## Android app
+
+`android/` holds a native Android version (Android 10+). It does the same collecting on the phone itself and shows the same page in a WebView. It collects only while the app is open.
+
+Build (needs JDK 17+ and the Android SDK; set `sdk.dir` in `android/local.properties`):
+
+```
+cd android
+gradlew assembleRelease
+```
+
+The APK is `android/app/build/outputs/apk/release/app-release.apk`, signed with the local debug key for sideloading. The web page is shared with the PC app (`public/`). Settings (callsign for the YSF listener, reflectors never to contact) are in the app's Settings button.
