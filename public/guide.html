@@ -138,7 +138,7 @@
 <tr><th style="width:22%">Mode</th><th>Traffic</th></tr>
 <tr><td>D-STAR (XLX)</td><td>One small status request (a UDP packet) to each XLX reflector: about once a minute while it has had traffic in the last 15 minutes, and once every 5 minutes otherwise. Most reflectors are idle most of the time, so they get about 12 requests an hour.</td></tr>
 <tr><td>D-STAR (REF)</td><td>One web page request to each of about 45 reflector dashboards about once a minute. A list is refreshed weekly.</td></tr>
-<tr><td>YSF status</td><td>One small status request per reflector about once a minute (about 1,700 reflectors).</td></tr>
+<tr><td>YSF status</td><td>One small status request per reflector: about once a minute while it has users, about every 5 minutes while it is empty (about 1,700 reflectors).</td></tr>
 <tr><td>YSF listener</td><td>Connects to up to <code>listenTop</code> reflectors as <strong>a silent, listen-only station using your callsign</strong>, sending a keep-alive about every 5 seconds. You will appear in those reflectors' connected-user lists. It never transmits.</td></tr>
 <tr><td>DMR</td><td>A single live connection to TGIF's public last-heard feed, the same one their web page uses.</td></tr>
 <tr><td>P25, NXDN, M17</td><td>One web page request to each watched dashboard about once a minute. Once a week the app requests the front page of every listed host once, to find which have a readable dashboard. No radio-protocol traffic.</td></tr>

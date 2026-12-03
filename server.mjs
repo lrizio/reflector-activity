@@ -346,10 +346,15 @@ ysfSock.on("message", (b, ri) => {
 let ysfCycle = 0;
 async function pollYsf() {
   ysfCycle++;
-  const list = [...ysfRefs.values()].filter((r) => r.lastReply > 0 || r.sent < 5 || ysfCycle % 20 === 0);
+  // Reflectors with users (or that we listen to) are checked every minute; empty ones every 5 minutes.
+  const now = Date.now();
+  const list = [...ysfRefs.values()].filter((r) => (r.lastReply > 0 || r.sent < 5 || ysfCycle % 20 === 0) && now >= (r.nextPoll ?? 0));
   const q = Buffer.from("YSFS", "latin1");
   for (let i = 0; i < list.length; i += 50) {
-    for (const r of list.slice(i, i + 50)) { r.sent++; ysfSock.send(q, r.port, r.ip, () => {}); }
+    for (const r of list.slice(i, i + 50)) {
+      r.sent++; ysfSock.send(q, r.port, r.ip, () => {});
+      r.nextPoll = now + (r.users > 0 || listen.has(r.id) ? 60_000 : 300_000) - 5_000;
+    }
     await new Promise((res) => setTimeout(res, 150));
   }
 }
