@@ -78,7 +78,7 @@ function render() {
   const cols = d.columns || [];
   const key = cols.some((c) => c.key === state.sort) ? state.sort : cols[0]?.key; // sort resets when the mode's columns differ
   const k2 = cols.find((c) => c.key !== key)?.key;
-  let items = d.items.filter((r) => (idle || r.active) && (!q || (r.name + " " + r.country + " " + r.comment).toLowerCase().includes(q)));
+  let items = d.items.filter((r) => (idle || r.active) && (!q || (r.name + " " + (r.alias ?? "") + " " + r.country + " " + r.comment).toLowerCase().includes(q)));
   const order = [key, ...cols.map((c) => c.key).filter((k) => k !== key)]; // sort by the chosen column, then the others
   items.sort((a, b) => { for (const k of order) { const diff = (b[k] ?? 0) - (a[k] ?? 0); if (diff) return diff; } return a.name.localeCompare(b.name); });
   if (!d.available) {
@@ -98,7 +98,7 @@ function render() {
     const open = state.open.has(rid);
     html += `<div class="row" data-name="${esc(rid)}">
       <div class="rank">${i + 1}</div>
-      <div class="name"><b>${live ? '<span class="dot" title="heard in last 5 min"></span>' : ""}${r.name}</b>${r.topModule ? " · mod " + esc(r.topModule) : ""}<small>${[r.country, r.comment].filter(Boolean).map(esc).join(" — ")}</small></div>
+      <div class="name"><b>${live ? '<span class="dot" title="heard in last 5 min"></span>' : ""}${r.name}</b>${r.alias ? ` <span style="color:var(--mute);font-size:12px">${esc(r.alias)}</span>` : ""}${r.topModule ? " · mod " + esc(r.topModule) : ""}<small>${[r.country, r.comment].filter(Boolean).map(esc).join(" — ")}</small></div>
       ${cols.map((c, ci) => `<div class="num ${ci === 0 ? "big" : ""} ${c.hide ? "hide-s" : ""}">${r[c.key] ?? "—"}</div>`).join("")}<div class="hide-s">${spark(r.spark)}</div>
       ${open ? `<div class="detail" onclick="event.stopPropagation()">${r.detail ? esc(r.detail) : `Last heard: ${ago(r.lastHeardMsAgo)} · ${r.tx} transmissions in ${d.windowMin} min
         <div class="chips">${r.modules.map((m) => `<span class="chip">Module ${esc(m.module)}: ${m.tx} tx, ${m.stations} stn</span>`).join("")}</div>`}

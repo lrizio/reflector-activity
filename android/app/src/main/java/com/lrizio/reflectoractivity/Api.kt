@@ -72,7 +72,8 @@ class Api(private val c: Collector) {
             for (r in c.web?.state?.get(mode)?.refs?.values ?: emptyList()) if (r.lastOk > 0)
                 items.add(item(webName(mode, r.id), if (mode == "m17") "" else "TG " + r.id, r.host, "http://${r.host}/", null, acc[webName(mode, r.id)], windowMin, now, nb))
         } else {
-            for (r in c.xlx.values) if (r.lastReply > 0) items.add(item(r.name, r.country, r.comment, r.dashboard, r.nodes, acc[r.name], windowMin, now, nb)) // XLX: only reflectors we can actually see
+            for (r in c.xlx.values) if (r.lastReply > 0) items.add(item(r.name, r.country, r.comment, r.dashboard, r.nodes, acc[r.name], windowMin, now, nb) // XLX: only reflectors we can actually see
+                .put("alias", "XRF${r.name.drop(3)} / DCS${r.name.drop(3)}")) // an XLX server also answers as XRF (DExtra) and DCS
             for (d in c.dplus.values) if (d.lastOk > 0) items.add(item(d.name, "DPlus", "DPlus reflector (DREFD ${d.version.ifEmpty { "?" }})", "http://${d.ip}/", d.nodes, acc[d.name], windowMin, now, nb))
         }
         return items

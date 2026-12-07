@@ -198,6 +198,8 @@ function ranking(mode, windowMin) {
     const mods = a ? [...a.mods].filter(([m]) => m).map(([m, v]) => ({ module: m, tx: v.tx, stations: v.calls.size })).sort((x, y) => y.tx - x.tx) : [];
     items.push({
       name: r.name, country: r.country, dashboard: r.dashboard, comment: r.comment, nodes: r.nodes,
+      // an XLX server also answers as XRF (DExtra) and DCS with the same number
+      alias: r.name.startsWith("XLX") ? `XRF${r.name.slice(3)} / DCS${r.name.slice(3)}` : undefined,
       tx: a?.tx ?? 0, stations: a?.calls.size ?? 0, perHalfHour: Math.round((((a?.tx ?? 0) * 30) / windowMin) * 10) / 10,
       lastHeardMsAgo: a?.last ? now - a.last : null, topModule: mods[0]?.module ?? null, modules: mods,
       spark: a?.spark ?? Array(nb).fill(0),
